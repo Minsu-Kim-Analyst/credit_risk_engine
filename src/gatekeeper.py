@@ -1,14 +1,21 @@
 import pandas as pd
 import numpy as np
 import warnings
+from pathlib import Path
+
+from quarantine_audit import audit_csv, export_report, summarize_rows
 
 # Suppress pandas chained assignment warnings for clean terminal output
 warnings.filterwarnings('ignore')
 
 # --- Enterprise Path Configuration ---
-RAW_DATA_PATH = '../data/raw/SBAnational.csv'
-CLEAN_DATA_PATH = '../data/clean_credit_portfolio.csv'
-QUARANTINE_PATH = '../data/quarantine/quarantined_records.csv'
+# Resolve paths from the project rather than the process working directory.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+RAW_DATA_PATH = PROJECT_ROOT / 'data/raw/SBAnational.csv'
+CLEAN_DATA_PATH = PROJECT_ROOT / 'data/clean_credit_portfolio.csv'
+QUARANTINE_PATH = PROJECT_ROOT / 'data/quarantine/quarantined_records.csv'
+QUARANTINE_REPORT_DIR = PROJECT_ROOT / 'reports/quarantine'
+
 
 def clean_currency(x):
     """Converts messy currency strings (e.g., '$1,000.00') into clean floats."""
@@ -22,6 +29,7 @@ def clean_currency(x):
             return np.nan
     return float(x)
 
+
 def run_gatekeeper():
     print("Initializing Enterprise Data Governance Pipeline...\n")
 
@@ -29,7 +37,7 @@ def run_gatekeeper():
     print(f"[1/5] Ingesting raw ledger from {RAW_DATA_PATH}...")
     df = pd.read_csv(RAW_DATA_PATH, low_memory=False)
     initial_count = len(df)
-    
+
     quarantined_dfs = [] # A bin to catch all failing records
 
     # 2. Financial Type Standardization
@@ -47,7 +55,7 @@ def run_gatekeeper():
 
     # 4. Enforcing Business Rules & Quarantining
     print("[4/5] Enforcing integrity rules and quarantining corrupted data...")
-    
+
     # Rule A: Missing Critical Markers
     missing_mask = df['BankState'].isna() | (df['NAICS'] == '0')
     q_missing = df[missing_mask].copy()
@@ -73,11 +81,20 @@ def run_gatekeeper():
     print("[5/5] Routing records to respective storage layers...")
     if quarantined_dfs:
         final_quarantine_df = pd.concat(quarantined_dfs, ignore_index=True)
+        QUARANTINE_PATH.parent.mkdir(parents=True, exist_ok=True)
         final_quarantine_df.to_csv(QUARANTINE_PATH, index=False)
         print(f" -> Pushed {len(final_quarantine_df):,} corrupted records to Quarantine Layer.")
+        # Generate aggregate-only reports from the exported quarantine CSV.
+        report_summary = audit_csv(QUARANTINE_PATH)
+    else:
+        report_summary = summarize_rows([], 'error_reason_code')
+        report_summary['reason_column'] = 'error_reason_code'
 
+    CLEAN_DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
     df_clean.to_csv(CLEAN_DATA_PATH, index=False)
     print(f" -> Pushed {len(df_clean):,} validated records to Clean Layer.")
+    report_json, report_csv = export_report(report_summary, QUARANTINE_REPORT_DIR)
+    print(f" -> Generated quarantine reason reports: {report_json} and {report_csv}.")
 
     # --- Executive Summary ---
     print("\n===========================================")

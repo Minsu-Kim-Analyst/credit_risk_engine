@@ -19,3 +19,6 @@ models/saved_models/*.joblib
 # OS Generated Files
 .DS_Store
 **/.DS_Store
+
+# Generated aggregate audit reports (keep project outputs local)
+reports/
