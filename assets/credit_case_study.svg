@@ -31,7 +31,7 @@
 <rect x="792" y="574" width="2" height="184" rx="1" fill="#34516b"/>
 <text x="833" y="600" fill="#9bb3cc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="650" text-anchor="start" letter-spacing="0">Comparison</text>
 <text x="833" y="656" fill="#cfdae8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="50" font-weight="760" text-anchor="start" letter-spacing="0">0.3907</text>
-<text x="833" y="689" fill="#e7f3ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="600" text-anchor="start" letter-spacing="0">Positive-class prevalence</text>
+<text x="833" y="689" fill="#e7f3ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="600" text-anchor="start" letter-spacing="0">Positive base rate</text>
 <text x="104" y="748" fill="#9bb3cc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="480" text-anchor="start" letter-spacing="0">Retrospective, resolved loans only; not a deployed credit decision service.</text>
 <rect x="1080" y="481" width="452" height="305" rx="20" fill="#0d2337" stroke="#294862" stroke-width="1"/>
 <text x="1110" y="527" fill="#9bb3cc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="750" text-anchor="start" letter-spacing="1.5">DATA QUALITY INSIGHT</text>
