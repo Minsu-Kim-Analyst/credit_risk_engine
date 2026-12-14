@@ -1,3 +1,5 @@
+> **Historical / superseded analysis:** The figures in this appendix use an older overly aggressive quarantine policy and a randomized model split. Its 442,466-row exclusion claim and 0.8193 ROC-AUC are legacy exploration, not results of the revised review. See [methodology_revision.md](methodology_revision.md).
+
 # 📊 Deep Dive: Macroeconomic Risk & Model Evaluation
 
 This document serves as the extended technical appendix to the Enterprise Credit Portfolio Governance engine. It details the specific data governance yields, SQL-derived macroeconomic insights, and the mathematical rationale behind the machine learning classifier.
