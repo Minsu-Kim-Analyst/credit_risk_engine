@@ -1,0 +1,89 @@
+# Local verification and optional PostgreSQL dashboard — Credit Portfolio
+
+**Status:** The source-only quality audit and chronological retrospective model evaluation were run against the uploaded public `SBAnational.csv`. A refreshed local PostgreSQL warehouse and Streamlit display **have not been verified against that source here**. This guide completes those steps on your own computer.
+
+## A. Source-only reproduction (recommended first)
+
+```bash
+cd credit_risk_engine
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+# Put the public historical SBAnational.csv at data/raw/SBAnational.csv
+python -m unittest discover -s tests -p 'test_*.py' -v
+python src/gatekeeper.py
+python src/evaluate_credit_temporal.py
+cat reports/quarantine/source_quality_review_summary.json
+cat reports/credit_temporal_validation.json
+```
+
+The current rules intentionally preserve rows with unfamiliar revolving-credit codes or NAICS values as *review cases*, not automatically corrupt. The CSVs and personal/financial record-level contents must **never** be committed; the aggregate JSON reports are suitable for the private local review.
+
+## B. Optional PostgreSQL rebuild on macOS
+
+```bash
+brew install postgresql@16
+brew services start postgresql@16
+export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"  # Intel Homebrew: /usr/local
+psql --version
+```
+
+Use `psql -d postgres` to create an analysis role and new database:
+
+```sql
+CREATE ROLE credit_app LOGIN PASSWORD 'CHOOSE_A_LOCAL_PASSWORD';
+CREATE DATABASE credit_risk_db OWNER credit_app;
+```
+
+Create a Git-ignored `.env` file in the **project root**:
+
+```dotenv
+DB_USER=credit_app
+DB_PASSWORD='CHOOSE_A_LOCAL_PASSWORD'
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=credit_risk_db
+```
+
+In a **new, empty** database, load the schema and sector mapping:
+
+```bash
+psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 -f sql/01_ddl_schema.sql
+psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 -f sql/02_naics_mapping.sql
+psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 -f sql/03_staging_and_mapping.sql
+```
+
+The clean CSV has one appended `macro_sector_code` column and a column order matching the staged structure. Use `\copy` with the absolute CSV filename shown by `pwd`, for example:
+
+```bash
+psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 \
+  -c "\copy staging_credit_data FROM '$(pwd)/data/clean_credit_portfolio.csv' WITH (FORMAT csv, HEADER true)"
+psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 -f sql/04_populate_schema.sql
+```
+
+If type conversion fails, inspect the offending source representation rather than dropping rows without documentation. The fact table intentionally includes only resolved loan statuses, which is **not** the same denominator as the raw 899,164 source records.
+
+Check basic counts (they will not equal full source rows):
+
+```bash
+psql -h localhost -U credit_app -d credit_risk_db -c 'SELECT COUNT(*) FROM staging_credit_data;'
+psql -h localhost -U credit_app -d credit_risk_db -c 'SELECT COUNT(*) FROM fact_credit_portfolio;'
+psql -h localhost -U credit_app -d credit_risk_db -c 'SELECT COUNT(*) FROM dim_sectors;'
+```
+
+## C. Streamlit
+
+From the repo root, with environment active:
+
+```bash
+streamlit run dashboards/portfolio_risk.py
+```
+
+The **Overview**, **Data-quality review** and **Temporal model** tabs use aggregate, source-verified JSON from `docs/verification/` and work **without** a database. The optional **Warehouse** tab needs PostgreSQL and contains **descriptive** historic resolved-loan rates; they are not current default forecasts or causal evidence. The old images `assets/scorecard.png` and `assets/risk_map.png` correspond to superseded rules and are *legacy screenshots*. The GitHub case-study graphic should be used for public portfolio presentation unless you regenerate and validate the live dashboard.
+
+## D. Notes on reproducibility
+
+- SQL definitions are in `sql/`; the original source CSV and local credentials are excluded from Git.
+- The refined temporal logistic model is reproducible directly from the raw source without any database.
+- This demo does not generate production lending decisions, calibrated probabilities, or measured financial savings.
+- If updating README figures, rerun and compare `reports/` to `docs/verification/` before publishing.

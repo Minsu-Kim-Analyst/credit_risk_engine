@@ -1,0 +1,13 @@
+{
+  "raw_records": 899164,
+  "accepted_records": 899164,
+  "quarantined_records": 0,
+  "primary_rejection_reasons": {},
+  "review_flags_nonexclusive": {
+    "unrecognized_or_missing_revolving_credit_code": 277479,
+    "unknown_or_missing_naics": 201948,
+    "sba_guarantee_exceeds_amount_disbursed_review_only": 20772,
+    "missing_bank_state_review_only": 1566
+  },
+  "policy": "Only missing loan IDs, negative money amounts and guarantees greater than approved gross amounts are quarantined; all other rules require domain review."
+}

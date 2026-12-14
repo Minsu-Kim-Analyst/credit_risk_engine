@@ -1,43 +1,83 @@
-# Credit Portfolio Data Quality & Historical Risk Analytics
+# Credit Portfolio — Data Quality & Historical Risk Analytics
 
-**Portfolio project — Python · PostgreSQL · SQL · Streamlit · scikit-learn.** This is a learning and analytics demonstration using a public historical SBA loan dataset, **not** an enterprise underwriting application or deployed lending service.
+<p align="center">
+  <img src="assets/credit_case_study.svg" alt="Credit portfolio case study: audited historical loan records, review flags, approval-year holdout performance" width="100%" />
+</p>
 
-## What it does
+<p align="center"><strong>Python · PostgreSQL · SQL · scikit-learn · Streamlit · Data Quality & Governance</strong></p>
 
-- Processes roughly **899K** source loan records, converts monetary fields, and separates a **narrow set of demonstrable structural errors** from ambiguous values that require domain review.
-- Produces aggregate-only quarantine reason and data-quality summaries; loan-level records and credentials remain excluded from GitHub.
-- Models a relational historical portfolio with bank and sector dimensions and SQL-based charge-off comparisons.
-- Provides a Streamlit scorecard and historical sector breakdown.
-- Evaluates a simple retrospective loan-outcome baseline using **non-overlapping approval-year cohorts**, reporting a no-skill comparator rather than only accuracy.
+> **The analytical question:** What information is reliably usable in a historical SBA loan portfolio, which ambiguous fields require review, and how well can a simple classifier distinguish resolved outcomes across *later* loan-approval cohorts?
 
-## Source-verified audit and validation
+**Independent portfolio analysis** on a public historical SBA dataset. This is **not** an operational underwriting service, calibrated default-probability model or current lending recommendation. The original 442,466-row “corrupt loan” figure and randomized 0.8193 ROC-AUC are **legacy figures** from a superseded policy/model; they must not be presented as the validated conclusions.
 
-A fresh local audit of the uploaded public source found **899,164 rows**. The new conservative rules identified **0 automatically quarantinable rows**, but **277,479 revolving-credit codes** and **201,948 unknown NAICS values** require interpretation. The counts are non-exclusive, do not establish data accuracy, and should never be described as all valid or all corrupted. See [the documented policy revision](docs/methodology_revision.md).
+## Verified results from the supplied source
 
-The updated retrospective model analysis trained on **1989–2006 approvals**, tested on **2007–2009 approvals**, and reported ROC-AUC **0.7571**, average precision **0.5982** vs a 0.3907 prevalence baseline. These are historical, cohort-dependent results—**not** deployable credit decisions or a guarantee of future performance.
+| Question | Result | What it means |
+|---|---:|---|
+| Rows examined | **899,164** | Historical public source file audited locally |
+| Rows automatically quarantined by *narrow, supported* rules | **0** | Does **not** certify that all data are valid |
+| Revolving-credit codes needing interpretation | **277,479** | Review flags, **not** automatically corrupt |
+| Unknown or unclassified NAICS entries | **201,948** | Review flags; may overlap the above |
+| Later-cohort ROC-AUC | **0.7571** | Retrospective ranking ability on resolved outcomes |
+| Later-cohort average precision | **0.5982** | Compared with **0.3907** positive-class prevalence |
+| Later-cohort evaluation records | **130,210** | Test approval years 2007–2009; train 1989–2006 |
 
-**Legacy disclaimer:** Earlier documentation and screenshots reported *442,466 quarantined “corrupt” records* and a *0.8193 random-split ROC-AUC*. These are retained only as **legacy outputs from the superseded validation policy and exploratory notebook**, not the results of the current evidence review.
+Model results use approval-era inputs only and evaluate different approval years without random-row leakage. The model is **not calibrated**, and the analysis is affected by resolved-only selection, variable follow-up, economic-vintage shifts and historical source limitations. See the [methodology](docs/methodology_revision.md) and [model verification JSON](docs/verification/credit_temporal_validation.json).
 
-## Main components
+## The problem and the solution
 
-| Path | Purpose |
+```text
+Historical SBA source file (899,164 rows; local only)
+    |
+    +--> Narrow structural exclusions --> Local quarantine + aggregate audit
+    |
+    +--> Review flags (unknown codes / NAICS / inconsistencies)
+    |           (do NOT assume corrupted)
+    v
+Reference-quality tables / dimensional SQL model
+    |
+    +--> Historical sector & loan cohort comparisons (descriptive)
+    |
+    +--> Approval-era features; resolved outcome classes only
+                |
+                v
+        Train: 1989–2006  /  Test: 2007–2009
+                |
+                v
+          Retrospective model metrics
+```
+
+## Key components
+
+| Function | Where to inspect it |
 |---|---|
-| `src/data_quality_rules.py` | Conservative business-rule checks and review-only counts |
-| `src/gatekeeper.py` | CSV routing and aggregate audit report generation |
-| `src/quarantine_audit.py` | Aggregate error reason summaries, no borrower fields |
-| `src/evaluate_credit_temporal.py` | Retrospective temporal cohort model and baseline |
-| `sql/` | Schema, staged loads, sector mapping and reporting queries |
-| `dashboards/portfolio_risk.py` | Streamlit historical portfolio views |
-| `tests/` | Synthetic unit and integration tests |
-| `docs/` | Audit definitions, caveats and legacy analyses |
+| Reviewable quality rules | [`src/data_quality_rules.py`](src/data_quality_rules.py) |
+| Source-to-output routing | [`src/gatekeeper.py`](src/gatekeeper.py) and [`src/quarantine_audit.py`](src/quarantine_audit.py) |
+| Temporal model validation | [`src/evaluate_credit_temporal.py`](src/evaluate_credit_temporal.py) |
+| Relational design and sector mapping | [`sql/`](sql) |
+| Historical BI interface | [`dashboards/portfolio_risk.py`](dashboards/portfolio_risk.py), source-verified offline tabs and optional local PostgreSQL sector tab |
+| Regression tests | [`tests/`](tests) with CI workflow |
 
-## How to reproduce (local only)
+## Reproduce the measured results
 
-1. Create a Python environment: `pip install -r requirements.txt`.
-2. Download the public *SBAnational.csv* source referenced in [the public dataset documentation](https://www.kaggle.com/mirbektoktogaraev/should-this-loan-be-approved-or-denied); put it at `data/raw/SBAnational.csv`. No raw data is committed.
-3. Run `python -m unittest discover -s tests -p 'test_*.py' -v`.
-4. Run `python src/gatekeeper.py` to create local clean/quarantine CSV and aggregate JSON/CSV audit reports under `reports/quarantine/`.
-5. Run `python src/evaluate_credit_temporal.py` to reproduce the retrospective model-validation report locally.
-6. Optional PostgreSQL dashboard: create local database tables using `sql/01_ddl_schema.sql`, map sectors with `sql/02_naics_mapping.sql`, create staging with `sql/03_staging_and_mapping.sql`, load the **updated** clean CSV, then execute `sql/04_populate_schema.sql`; run `streamlit run dashboards/portfolio_risk.py` after configuring a Git-ignored `.env`.
+```bash
+python -m venv .venv
+source .venv/bin/activate           # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 
-**Data discipline:** Do not publish customer rows, raw archival files, credentials, or inferred borrower risk decisions. Metrics are research estimates and must be interpreted with vintage and selection limitations.
+# Obtain the public SBAnational.csv (see link below) and put it under data/raw/
+python src/gatekeeper.py
+python src/evaluate_credit_temporal.py
+python -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+Source: [Historical SBA loan CSV dataset](https://www.kaggle.com/datasets/mirbektoktogaraev/should-this-loan-be-approved-or-denied). **Never commit the original loan-level data or `.env` credentials.** Open the Streamlit dashboard using `streamlit run dashboards/portfolio_risk.py` to view the committed *aggregate* audit and model-validation reports without a database; its optional sector view requires [rebuilding PostgreSQL locally](docs/LOCAL_RUN_AND_DASHBOARD.md). A PNG copy of the case-study image is generated at [`assets/credit_preview.png`](assets/credit_preview.png). The old screenshots in `assets/scorecard.png` and `assets/risk_map.png` are **historical and out of date**; the featured image above is a verified case-study graphic, not a screenshot of the current database.
+
+## Further reading
+
+- [Full case study and limitations](docs/case_study.md)
+- [Evidence review and revised rule policy](docs/methodology_revision.md)
+- [Saved aggregate validation metrics](docs/verification/credit_temporal_validation.json)
+- [AI-assisted quarantine audit feature](docs/ai_assisted_quarantine_audit.md)
+
+**Scope statement:** Reports support analytical QA and *historical* classification research. They are not validated business decisions, dollar savings, borrower-level predictions, or proof of operational impact.
