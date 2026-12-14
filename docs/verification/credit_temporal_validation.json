@@ -1,0 +1,23 @@
+{
+  "purpose": "Historical resolved-loan classification only; not pre-approval deployment or a calibrated underwriting decision",
+  "train_approval_years": [
+    1989,
+    2006
+  ],
+  "test_approval_years": [
+    2007,
+    2009
+  ],
+  "train_n": 714187,
+  "test_n": 130210,
+  "test_chargeoff_prevalence": 0.390746,
+  "roc_auc": 0.757067,
+  "average_precision": 0.59821,
+  "no_skill_average_precision": 0.390746,
+  "precision_at_0_5": 0.571123,
+  "recall_at_0_5": 0.823857,
+  "balanced_accuracy_at_0_5": 0.713538,
+  "brier_score": 0.21646,
+  "leakage_control": "Approval-era fields only; no DisbursementGross, charge-off date or MIS_Status predictors",
+  "limitations": "Resolved-outcome selection, differing loan maturity and vintage shifts can bias performance; class-weighted probabilities are not calibrated."
+}

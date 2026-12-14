@@ -1,113 +1,115 @@
-import streamlit as st
-import psycopg2
-import pandas as pd
-import os
-from dotenv import load_dotenv
-import plotly.express as px
+"""Historical SBA portfolio case-study dashboard.
 
-# --- Configuration & Security ---
-st.set_page_config(page_title="Credit Risk Engine", layout="wide")
-load_dotenv(dotenv_path='.env')
+Overview and model views use explicitly dated, aggregated verification reports.
+The warehouse view is optional; no bank, loan, borrower or raw fields are shown.
+"""
+from __future__ import annotations
+import json
+import os
+from pathlib import Path
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / '.env')
+VERIFY = ROOT / 'docs/verification'
+
+st.set_page_config(page_title='SBA | Historical Quality & Risk', layout='wide', page_icon='📊')
+st.markdown('''<style>
+  .block-container {max-width: 1250px; padding-top: 2.2rem}
+  h1,h2,h3 {letter-spacing: -0.025em}
+  div[data-testid="stMetric"] {background: #10263c; border: 1px solid #24445f; border-radius: 14px; padding: 14px 18px;}
+  div[data-testid="stMetricLabel"] {color: #b7c9d9}
+  div[data-testid="stMetricValue"] {color: #45ddcf}
+</style>''', unsafe_allow_html=True)
 
 @st.cache_data
-def load_data(query):
-    """Securely fetches data from PostgreSQL and caches it to prevent reloading."""
-    conn = psycopg2.connect(
-        dbname=os.getenv("DB_NAME"),
-        user=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD", ""), 
-        host=os.getenv("DB_HOST"),
-        port=os.getenv("DB_PORT")
-    )
-    df = pd.read_sql_query(query, conn)
-    conn.close()
-    return df
 
-# --- UI Header ---
-st.title("🏦 Enterprise Credit Portfolio Governance & Risk")
-st.markdown("---")
-
-# --- Sidebar Navigation ---
-view = st.sidebar.radio("Executive Views", ["1. Data Quality Scorecard", "2. Portfolio Risk Analytics"])
-
-# ==========================================
-# VIEW 1: DATA QUALITY SCORECARD
-# ==========================================
-if view == "1. Data Quality Scorecard":
-    st.header("Pipeline Health & Governance")
-    
-    # Fetch live counts directly from your two tables
-    clean_count = load_data("SELECT COUNT(*) as count FROM fact_credit_portfolio").iloc[0]['count']
-    quarantine_count = load_data("SELECT COUNT(*) as count FROM quarantined_credit_records").iloc[0]['count']
-    total_raw = clean_count + quarantine_count
-    yield_rate = (clean_count / total_raw) * 100 if total_raw else 0.0
-
-    # KPI Layout
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Raw Rows Ingested", f"{total_raw:,}")
-    col2.metric("Records Accepted by Selected Rules", f"{clean_count:,}", "Clean Layer")
-    col3.metric("Records Flagged for Quarantine", f"{quarantine_count:,}", "-Failed Checks")
-    col4.metric("Selected-Rule Acceptance Rate", f"{yield_rate:.2f}%")
-
-    st.markdown("### Quarantined Data by Error Code")
-    # Fetch error distributions
-    error_query = """
-        SELECT error_reason_code, COUNT(*) as count 
-        FROM quarantined_credit_records 
-        GROUP BY error_reason_code 
-        ORDER BY count DESC;
-    """
-    error_df = load_data(error_query)
-    
-    # Plotly Chart
-    fig = px.bar(error_df, x='error_reason_code', y='count', 
-                 title="Automated Gatekeeper Defect Routing",
-                 color='error_reason_code', text_auto=True)
-    st.plotly_chart(fig, use_container_width=True)
-
-# ==========================================
-# VIEW 2: RISK ANALYTICS
-# ==========================================
-elif view == "2. Portfolio Risk Analytics":
-    st.header("Historical Sector Charge-Off Analysis")
-    st.caption("Historical resolved-outcome subset only; not a current lending alert or a causal estimate. Loan age, selection and missing sectors may affect comparisons.")
-    
-    risk_query = """
-        WITH SectorRisk AS (
-            SELECT 
-                ds.sector_description,
-                COUNT(f.loan_id) AS total_loans,
-                SUM(CASE WHEN f.loan_status = 'CHGOFF' THEN 1 ELSE 0 END) AS default_count,
-                SUM(f.disbursement_gross) AS total_capital_deployed
-            FROM fact_credit_portfolio f
-            JOIN dim_sectors ds ON f.sector_id = ds.sector_id
-            GROUP BY ds.sector_description
-        )
-        SELECT 
-            sector_description as "Industry", 
-            total_loans, 
-            default_count,
-            ROUND((default_count::numeric / total_loans) * 100, 2) AS default_rate,
-            total_capital_deployed
-        FROM SectorRisk
-        WHERE total_loans > 1000
-        ORDER BY default_rate DESC;
-    """
-    risk_df = load_data(risk_query)
-    
-    # Highlight highest risk
-    if risk_df.empty:
-        st.warning("No historical sector results available for the current filters.")
+def report(name: str) -> dict:
+    path = VERIFY / name
+    try:
+        return json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        st.error(f'Missing aggregate verification report: {path}')
         st.stop()
-    highest_risk_sector = risk_df.iloc[0]['Industry']
-    highest_risk_rate = risk_df.iloc[0]['default_rate']
-    st.info(f"Highest observed historical charge-off share among displayed sectors: {highest_risk_sector} ({highest_risk_rate}%). Descriptive, not a current risk warning.")
-    
-    # Plotly Chart
-    fig2 = px.bar(risk_df, x='Industry', y='default_rate', 
-                  title="Historical Charge-Off Rates by Macro-Sector",
-                  color='default_rate', color_continuous_scale='Reds')
-    st.plotly_chart(fig2, use_container_width=True)
-    
-    st.markdown("### Granular Risk Data")
-    st.dataframe(risk_df.style.format({"default_rate": "{:.2f}%", "total_capital_deployed": "${:,.2f}"}))
+
+quality = report('credit_quality_audit.json')
+model = report('credit_temporal_validation.json')
+flags = quality['review_flags_nonexclusive']
+
+st.caption('INDEPENDENT PORTFOLIO STUDY  /  HISTORICAL SBA LOANS')
+st.title('Credit portfolio | Quality & risk analytics')
+st.write('Distinguishing genuine integrity exceptions from ambiguous codes, and testing resolved-loan classification across later approval years.')
+st.info('**Scope:** historical analytical research, not a live credit decision system. The numbers on the first three tabs are verified aggregate source results, not counts from a connected production database.')
+
+overview, audit, classification, warehouse = st.tabs(['Overview', 'Data-quality review', 'Temporal model', 'Warehouse (optional)'])
+with overview:
+    a,b,c,d=st.columns(4)
+    a.metric('Source rows', f"{quality['raw_records']:,}")
+    b.metric('Auto-quarantined¹', f"{quality['quarantined_records']:,}")
+    c.metric('Revolving-code review flags', f"{flags['unrecognized_or_missing_revolving_credit_code']:,}")
+    d.metric('Unknown NAICS review flags', f"{flags['unknown_or_missing_naics']:,}")
+    st.caption('¹ Under narrow structural rules only. Zero exclusions ≠ every record is correct. Review flags can overlap.')
+    st.markdown('### What the audit supports')
+    st.write('The original quarantine policy rejected many uncertain values as invalid. The revised implementation retains them as review cases, and separates evidence about source quality from assumptions requiring a data dictionary.')
+    st.markdown('### Analysis pipeline')
+    st.code('Public historical CSV → explicit quality / review rules → SQL warehouse → approval-year model holdout → descriptive reporting',language='text')
+with audit:
+    st.subheader('Review-only findings')
+    labels={
+      'unrecognized_or_missing_revolving_credit_code':'Revolving-credit value',
+      'unknown_or_missing_naics':'Unknown NAICS group',
+      'sba_guarantee_exceeds_amount_disbursed_review_only':'Guarantee > disbursed amount',
+      'missing_bank_state_review_only':'Missing bank state',
+    }
+    frame=pd.DataFrame({'Review flag':[labels[k] for k in labels], 'Records':[flags[k] for k in labels]})
+    chart=px.bar(frame.sort_values('Records'),x='Records',y='Review flag',orientation='h',text='Records',
+                 color_discrete_sequence=['#45c9c0'])
+    chart.update_layout(height=330,margin=dict(l=0,r=10,t=10,b=0),showlegend=False,
+                        xaxis_title='Records flagged (categories overlap)',yaxis_title='')
+    st.plotly_chart(chart,use_container_width=True)
+    st.caption('These are counts flagged for interpretation, not proven errors. A record can appear in multiple rows. The original 442,466 rejection count is a superseded policy result.')
+    st.markdown('**Audit policy:** ' + quality['policy'])
+with classification:
+    a,b,c,d=st.columns(4)
+    a.metric('Later-cohort ROC-AUC', f"{model['roc_auc']:.4f}")
+    b.metric('Average precision', f"{model['average_precision']:.4f}")
+    c.metric('Positive-class prevalence', f"{model['no_skill_average_precision']:.4f}")
+    d.metric('Held-out resolved loans', f"{model['test_n']:,}")
+    perf=pd.DataFrame({'Metric':['Average precision','Class prevalence'], 'Value':[model['average_precision'],model['no_skill_average_precision']]})
+    fig=px.bar(perf,x='Metric',y='Value',text='Value',color='Metric',color_discrete_sequence=['#45c9c0','#6ca8de'])
+    fig.update_traces(texttemplate='%{y:.3f}',textposition='outside')
+    fig.update_layout(showlegend=False, yaxis_range=[0,1],margin=dict(l=0,r=0,t=18,b=0),height=290)
+    st.plotly_chart(fig,use_container_width=True)
+    st.write(f"Earlier approval years {model['train_approval_years'][0]}–{model['train_approval_years'][1]} (n={model['train_n']:,}) were used for training; later years {model['test_approval_years'][0]}–{model['test_approval_years'][1]} (n={model['test_n']:,}) were held out.")
+    st.warning('Resolved-loan selection, different maturities, historical macroeconomic shocks and uncalibrated class-weighted probabilities limit any operational interpretation. ROC-AUC is ranking performance—not expected financial value or current credit risk.')
+with warehouse:
+    st.subheader('Historical sector SQL results')
+    st.caption('Requires a separately rebuilt, local PostgreSQL database; its resolved-loan denominator differs from the complete source audit.')
+    try:
+        import psycopg2
+        with psycopg2.connect(dbname=os.getenv('DB_NAME'),user=os.getenv('DB_USER'),
+             password=os.getenv('DB_PASSWORD',os.getenv('DB_PASS','')),host=os.getenv('DB_HOST','localhost'),
+             port=os.getenv('DB_PORT','5432'),connect_timeout=5) as conn:
+            sql='''SELECT COALESCE(ds.sector_description,'Unknown sector') AS sector,
+                COUNT(*) AS loans, SUM(CASE WHEN f.loan_status='CHGOFF' THEN 1 ELSE 0 END) AS chargeoffs
+                FROM fact_credit_portfolio f LEFT JOIN dim_sectors ds ON f.sector_id=ds.sector_id
+                WHERE f.loan_status IN ('P I F','CHGOFF')
+                GROUP BY 1 ORDER BY loans DESC LIMIT 25'''
+            rows=pd.read_sql_query(sql,conn)
+        if rows.empty:st.warning('The local fact table has no resolved-loan observations.')
+        else:
+            rows['chargeoff_share_pct']=100*rows['chargeoffs']/rows['loans']
+            st.dataframe(rows,hide_index=True,use_container_width=True)
+            fig=px.bar(rows.nlargest(15,'loans'),x='sector',y='chargeoff_share_pct',color='loans',
+                       title='Historical share of resolved loans charged off — descriptive only')
+            fig.update_layout(xaxis_tickangle=-35,height=440)
+            st.plotly_chart(fig,use_container_width=True)
+    except Exception as exc:
+        st.warning('The optional local PostgreSQL warehouse is not connected. The verified source-only tabs above remain available.')
+        st.caption('For database setup, follow docs/LOCAL_RUN_AND_DASHBOARD.md. Technical detail: '+type(exc).__name__)
+
+st.divider()
+st.caption('Audit scope: December 2026 reproducibility review. Source-level data remain local; displayed values are aggregate educational results. See docs/case_study.md.')
