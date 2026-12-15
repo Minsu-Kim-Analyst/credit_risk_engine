@@ -13,3 +13,23 @@ State Historical Chargeoff Share = DIVIDE([State Chargeoffs], [State Resolved Lo
 Vintage Resolved Loans = SUM('ApprovalYear'[resolved_loans])
 Vintage Chargeoffs = SUM('ApprovalYear'[charged_off])
 Vintage Historical Chargeoff Share = DIVIDE([Vintage Chargeoffs], [Vintage Resolved Loans])
+
+// Import eight named Excel tables without relationships. Use table-specific measures.
+Term Resolved Loans = SUM('TermBand'[resolved_loans])
+Term Chargeoffs = SUM('TermBand'[charged_off])
+Term Historical Chargeoff Share = DIVIDE([Term Chargeoffs], [Term Resolved Loans])
+Source Records = SUM('Summary'[source_rows])
+Status Exclusions = SUM('Summary'[status_exclusions])
+Unknown Bank Keys = SUM('Summary'[unmatched_bank_keys])
+Unknown Sector Keys = SUM('Summary'[unmatched_sector_keys])
+Unknown Approval Years = SUM('Summary'[missing_approval_year])
+Warehouse Resolved Loans = SUM('Summary'[resolved_loans])
+// Review flags can overlap; use individual flag categories, never a total of flags.
+Review Flag Records = SUM('ReviewFlags'[review_records])
+ROC AUC = CALCULATE(MAX('ModelMetrics'[value]), 'ModelMetrics'[metric] = "roc_auc")
+Average Precision = CALCULATE(MAX('ModelMetrics'[value]), 'ModelMetrics'[metric] = "average_precision")
+Test Chargeoff Prevalence = CALCULATE(MAX('ModelMetrics'[value]), 'ModelMetrics'[metric] = "test_chargeoff_prevalence")
+Model Recall = CALCULATE(MAX('ModelMetrics'[value]), 'ModelMetrics'[metric] = "recall_at_0_5")
+Model Precision = CALCULATE(MAX('ModelMetrics'[value]), 'ModelMetrics'[metric] = "precision_at_0_5")
+Train Observations = CALCULATE(MAX('ModelMetrics'[value]), 'ModelMetrics'[metric] = "train_n")
+Test Observations = CALCULATE(MAX('ModelMetrics'[value]), 'ModelMetrics'[metric] = "test_n")
