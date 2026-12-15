@@ -28,7 +28,8 @@ class IntegrationTests(unittest.TestCase):
    self.assertEqual(summary['quarantined_records'],3)
    out=json.loads((base/'reports/quarantine_reason_summary.json').read_text())
    self.assertEqual(out['quarantine_records_reviewed'],3)
-   self.assertEqual(len(list(csv.DictReader((base/'clean.csv').open()))),1)
+   with (base/'clean.csv').open(newline='', encoding='utf-8') as handle:
+    self.assertEqual(len(list(csv.DictReader(handle))),1)
    self.assertNotIn('GOOD',(base/'reports/source_quality_review_summary.json').read_text())
 
 if __name__=='__main__':unittest.main()
