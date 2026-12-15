@@ -30,3 +30,14 @@ SELECT COALESCE(ds.sector_description,'Unknown / unmapped') AS sector,
        COUNT(*) FILTER (WHERE f.loan_status='CHGOFF') AS charged_off
 FROM fact_credit_portfolio f LEFT JOIN dim_sectors ds ON f.sector_id=ds.sector_id
 GROUP BY 1 ORDER BY resolved_loans DESC;
+
+
+-- Detail the sources of bank mismatches and malformed approval-year values.
+-- Interpret these separately from valid resolved loan status.
+SELECT COUNT(*) FILTER (WHERE Bank IS NULL AND BankState IS NULL) AS missing_bank_name_and_state,
+       COUNT(*) FILTER (WHERE Bank IS NOT NULL AND BankState IS NULL) AS missing_only_bank_state,
+       COUNT(*) FILTER (WHERE Bank IS NULL AND BankState IS NOT NULL) AS missing_only_bank_name,
+       COUNT(*) FILTER (WHERE ApprovalFY IS NULL
+          OR TRIM(ApprovalFY) !~ '^[12][0-9]{3}$') AS invalid_or_missing_approval_year
+FROM staging_credit_data
+WHERE MIS_Status IN ('P I F','CHGOFF');

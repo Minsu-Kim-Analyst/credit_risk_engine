@@ -24,3 +24,18 @@ The exact 1,997 staging/fact difference was reconciled by a count of missing/non
 The separate source-only historical model run reproduced 714,187 training and 130,210 test loans, ROC-AUC **0.757067**, average precision **0.598210**, recall at 0.5 **0.823857** and test prevalence **0.390746**. These are resolved-loan retrospective metrics, **not** probabilities calibrated for new underwriting.
 
 No database credentials, borrower names, loan IDs or record-level exports appear in this verification note.
+
+
+## Additional source-level exception check
+
+An independent, read-only inspection of the same archived public `SBAnational.csv` (not a live database connection) found among the **897,167 resolved-status rows**:
+
+- **1,506** with both `Bank` and `BankState` missing.
+- **7** with a present `Bank` but missing `BankState`.
+- **0** with missing `Bank` and present `BankState`.
+- **18** with the nonnumeric `ApprovalFY` value `1976A`; these should remain an explicit unknown/needs-review approval year, not automatically converted to `1976`.
+- **0** duplicate loan identifiers within the resolved-status subset in that archive.
+
+These values independently explain the **1,513** pre-migration unmatched bank keys reported by the local SQL check. A null-safe match may recover the 7 rows with a known bank name and missing bank state, while the 1,506 rows with no bank identity should remain unmatched. **Expected counts are not confirmed post-migration results.** Re-run `sql/09_warehouse_checks.sql` after the migration and compare.
+
+The source-only model's numeric approval-year conversion already excludes the `1976A` cases from its year-based training/test cohorts. SQL uses the same conservative nonnumeric-year policy rather than inventing corrected years.

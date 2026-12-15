@@ -1,7 +1,7 @@
 name: Credit quality synthetic regression tests
 on:
   push:
-    paths: ['src/**', 'tests/**', 'requirements.txt', '.github/workflows/tests.yml']
+    paths: ['src/**', 'scripts/**', 'sql/**', 'bi/**', 'tests/**', 'requirements.txt', '.github/workflows/tests.yml']
   pull_request:
     paths: ['src/**', 'tests/**', 'requirements.txt', '.github/workflows/tests.yml']
 jobs:
