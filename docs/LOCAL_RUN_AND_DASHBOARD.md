@@ -17,7 +17,9 @@ cat reports/quarantine/source_quality_review_summary.json
 cat reports/credit_temporal_validation.json
 ```
 
-The current rules intentionally preserve rows with unfamiliar revolving-credit codes or NAICS values as *review cases*, not automatically corrupt. The CSVs and personal/financial record-level contents must **never** be committed; the aggregate JSON reports are suitable for the private local review.
+The current rules intentionally preserve rows with unfamiliar revolving-credit codes or NAICS values as *review cases*, not automatically corrupt.
+
+**Dependency compatibility (December 2026):** This repository pins `numpy==1.26.4` and `pyarrow==20.0.0`. An unconstrained Streamlit installation can pull `pyarrow==26.0.1`, which requires NumPy 2 and prevents scikit-learn's import on Python 3.12. If you already installed dependencies before this fix, run `python -m pip install -r requirements.txt`, then `python -m pip check` and `python -c "import numpy, pyarrow, sklearn; print(numpy.__version__, pyarrow.__version__, sklearn.__version__)"`. Do not delete/rebuild the source dataset or local audit exports. The CSVs and personal/financial record-level contents must **never** be committed; the aggregate JSON reports are suitable for the private local review.
 
 ## B. Optional PostgreSQL rebuild on macOS
 
