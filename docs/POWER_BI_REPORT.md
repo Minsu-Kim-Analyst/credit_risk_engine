@@ -9,7 +9,7 @@ Power BI complements Bike Share's published Tableau dashboard and shows DAX, dat
 - The historical SBA source audit, 899,164 records; 897,167 status-resolved fact records, of which 157,558 were charged off and 739,609 paid in full.
 - Chronological resolved-loan retrospective model: ROC-AUC 0.757067, average precision 0.598210, test prevalence 0.390746. Not calibrated.
 - An aggregate-only, **11-Excel-table import workbook** and a three-page interactive HTML preview were prepared in the associated December 2026 authoring package and provided separately. These are real data aggregates, **not a native PBIX**.
-- A **source-controlled** live-warehouse exporter is now available at `scripts/export_powerbi_warehouse.py`. It emits SQL-derived CSV aggregates and a manifest; run it *after* `sql/08_backfill_vintage_bank.sql` and `sql/09_warehouse_checks.sql` on the local revised database. The author has now confirmed the backfill: 18 unknown approval years, 1,506 unmatched banks, unchanged source/fact/outcome totals. CSV export execution remains pending.
+- A **source-controlled** live-warehouse exporter is now available at `scripts/export_powerbi_warehouse.py`. It emits SQL-derived CSV aggregates and a manifest; run it *after* `sql/08_backfill_vintage_bank.sql` and `sql/09_warehouse_checks.sql` on the local revised database. The author has now confirmed the backfill: 18 unknown approval years, 1,506 unmatched banks, unchanged source/fact/outcome totals. The author has successfully generated all eight CSV exports and a manifest; actual file-level validation and native report authoring remain pending. The exporter now reports actual metric-table row counts instead of hardcoded counts.
 
 ## Regenerate SQL-derived feeds on macOS
 

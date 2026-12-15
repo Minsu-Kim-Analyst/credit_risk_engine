@@ -84,11 +84,12 @@ def save_query(connection, query: str, path: Path) -> tuple[list[str], list[tupl
     return names, rows
 
 
-def csv_records(path: Path, rows: list[dict], columns: list[str]) -> None:
+def csv_records(path: Path, rows: list[dict], columns: list[str]) -> int:
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
+    return len(rows)
 
 
 def run(directory: Path) -> dict:
@@ -124,7 +125,7 @@ def run(directory: Path) -> dict:
     model = json.loads(model_path.read_text(encoding="utf-8"))
     if audit["accepted_records"] != int(summary["source_rows"]):
         raise ValueError("Reproduced audit count differs from SQL source count")
-    csv_records(directory / "ReviewFlags.csv",
+    outputs["ReviewFlags"] = csv_records(directory / "ReviewFlags.csv",
                 [{"flag": k, "review_records": v} for k, v in audit["review_flags_nonexclusive"].items()],
                 ["flag", "review_records"])
     fields = [
@@ -132,7 +133,7 @@ def run(directory: Path) -> dict:
         "precision_at_0_5", "recall_at_0_5", "balanced_accuracy_at_0_5",
         "brier_score", "train_n", "test_n", "test_chargeoff_prevalence",
     ]
-    csv_records(directory / "ModelMetrics.csv",
+    outputs["ModelMetrics"] = csv_records(directory / "ModelMetrics.csv",
                 [{"metric": k, "value": model[k]} for k in fields],
                 ["metric", "value"])
     manifest = {
@@ -144,7 +145,7 @@ def run(directory: Path) -> dict:
         "unmatched_bank_keys": int(summary["unmatched_bank_keys"]),
         "unmatched_sector_keys": int(summary["unmatched_sector_keys"]),
         "missing_approval_year": int(summary["missing_approval_year"]),
-        "tables_exported": outputs | {"ReviewFlags": 1, "ModelMetrics": 1},
+        "tables_exported": outputs,
         "data_privacy": "No names, loan IDs or record-level rows exported",
     }
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
