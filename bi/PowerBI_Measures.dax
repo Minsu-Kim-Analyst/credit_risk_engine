@@ -1,0 +1,15 @@
+// Power BI measures after importing the aggregate SQL-exported CSV tables.
+// Do not directly relate the tables: each is a separately aggregated view.
+// All rates describe historic RESOLVED loans, not prospective default risk.
+Resolved Loans = SUM('Status'[resolved_loans])
+Historical Chargeoffs = CALCULATE([Resolved Loans], 'Status'[status] = "CHGOFF")
+Historical Chargeoff Share = DIVIDE([Historical Chargeoffs], [Resolved Loans])
+Sector Resolved Loans = SUM('Sector'[resolved_loans])
+Sector Chargeoffs = SUM('Sector'[charged_off])
+Sector Historical Chargeoff Share = DIVIDE([Sector Chargeoffs], [Sector Resolved Loans])
+State Resolved Loans = SUM('State'[resolved_loans])
+State Chargeoffs = SUM('State'[charged_off])
+State Historical Chargeoff Share = DIVIDE([State Chargeoffs], [State Resolved Loans])
+Vintage Resolved Loans = SUM('ApprovalYear'[resolved_loans])
+Vintage Chargeoffs = SUM('ApprovalYear'[charged_off])
+Vintage Historical Chargeoff Share = DIVIDE([Vintage Chargeoffs], [Vintage Resolved Loans])
