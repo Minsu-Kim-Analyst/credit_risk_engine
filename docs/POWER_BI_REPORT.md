@@ -9,7 +9,7 @@ Power BI complements Bike Share's published Tableau dashboard and shows DAX, dat
 - The historical SBA source audit, 899,164 records; 897,167 status-resolved fact records, of which 157,558 were charged off and 739,609 paid in full.
 - Chronological resolved-loan retrospective model: ROC-AUC 0.757067, average precision 0.598210, test prevalence 0.390746. Not calibrated.
 - An aggregate-only, **11-Excel-table import workbook** and a three-page interactive HTML preview were prepared in the associated December 2026 authoring package and provided separately. These are real data aggregates, **not a native PBIX**.
-- A **source-controlled** live-warehouse exporter is now available at `scripts/export_powerbi_warehouse.py`. It emits SQL-derived CSV aggregates and a manifest; run it *after* `sql/08_backfill_vintage_bank.sql` and `sql/09_warehouse_checks.sql` on the local revised database. The author has now confirmed the backfill: 18 unknown approval years, 1,506 unmatched banks, unchanged source/fact/outcome totals. The author has successfully generated all eight CSV exports and a manifest; file-level validation now passed (143 data rows across eight tables); the resulting eight-table SQL-derived Excel workbook was supplied separately. Native report authoring remains pending. The exporter now reports actual metric-table row counts instead of hardcoded counts.
+- A **source-controlled** live-warehouse exporter is now available at `scripts/export_powerbi_warehouse.py`. It emits SQL-derived CSV aggregates and a manifest; run it *after* `sql/08_backfill_vintage_bank.sql` and `sql/09_warehouse_checks.sql` on the local revised database. The author has now confirmed the backfill: 18 unknown approval years, 1,506 unmatched banks, unchanged source/fact/outcome totals. The author has successfully generated all eight CSV exports and a manifest; file-level validation now passed (143 data rows across eight tables); the resulting eight-table SQL-derived Excel workbook was supplied separately. The native report subsequently rendered in Power BI Service after switching to embedded DAX calculated tables; see the verified publication section below. The exporter now reports actual metric-table row counts instead of hardcoded counts.
 
 ## Regenerate SQL-derived feeds on macOS
 
@@ -34,11 +34,15 @@ Exports in Git-ignored `data/processed/powerbi/`: `Status.csv`, `Sector.csv`, `S
 
 Each exported table is an independent aggregate: leave the eight tables disconnected, do not create automatic relationships, and do not imply that a slicer on one table filters another. Metrics and counts in different tables must not be added together. Review flags overlap. Display model metrics individually, not as a summed value. Measures for the SQL-derived tables are defined in [PowerBI_Measures.dax](../bi/PowerBI_Measures.dax). If importing the earlier Excel workbook instead, use its *different* companion DAX definitions.
 
-## Still required for true Power BI completion
+## Verified native implementation — December 14, 2026
 
-- Import the workbook or aggregate CSVs into a Power BI Service workspace.
-- Create all visuals and tooltips; ensure filtering doesn't combine separate aggregates incorrectly.
-- Verify workbook access, any workspace or public sharing permission and whether a native report is actually published.
-- Obtain screenshots of all three finished pages from the Power BI canvas and link the genuine published report.
+The original Power Query-based project loaded its query preview but displayed blank visuals even after refresh and private publication. The recovery project replaced its Power Query partitions with native DAX `DATATABLE` calculated tables. The nine independent tables contain 146 rows: the eight warehouse exports (143 rows) plus a three-row derived cohort table. The project contains 38 measures and 36 visual/text elements. All three report pages rendered populated cards, charts and tables in Power BI Service, and the headline totals, governance exceptions and model metrics matched the locally verified evidence.
 
-There is **no** native `.pbix`, confirmed Power BI Service publication, or completed screenshots on GitHub as of this change. The HTML preview is an independent interactive mockup and must not be mislabelled a Power BI screenshot.
+This is screenshot-level verification, not exhaustive native interaction or measure testing. The separately generated report-only polish candidate preserves the working semantic model and remains untested in Power BI Desktop. Keep the working recovery version as a backup.
+
+## Publication and portfolio packaging
+
+- The native report is published to a private school workspace; access for recruiters is not verified. Do not treat its private URL as public.
+- The [public report companion](powerbi_report_companion.md) uses aggregate-only figures and can be read without Power BI credentials. Its SVG is an illustrative summary, not a screenshot.
+- Preserve a working PBIX and source-controlled PBIP/TMDL project after native validation. They have not yet been committed. Do not commit cache files, credentials or loan-level data.
+- Validate all interactions and revised visual formatting before replacing the working published report.

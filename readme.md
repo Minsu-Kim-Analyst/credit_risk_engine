@@ -4,11 +4,15 @@
   <img src="assets/credit_case_study.svg" alt="Credit portfolio case study: audited historical loan records, review flags, approval-year holdout performance" width="100%" />
 </p>
 
-<p align="center"><strong>Python · PostgreSQL · SQL · scikit-learn · Streamlit · Data Quality & Governance</strong></p>
+<p align="center"><strong>Python · PostgreSQL · SQL · scikit-learn · Power BI · Streamlit · Data Quality & Governance</strong></p>
 
 > **The analytical question:** What information is reliably usable in a historical SBA loan portfolio, which ambiguous fields require review, and how well can a simple classifier distinguish resolved outcomes across *later* loan-approval cohorts?
 
 **Independent portfolio analysis** on a public historical SBA dataset. This is **not** an operational underwriting service, calibrated default-probability model or current lending recommendation. The original 442,466-row “corrupt loan” figure and randomized 0.8193 ROC-AUC are **legacy figures** from a superseded policy/model; they must not be presented as the validated conclusions.
+
+## Power BI reporting — verified December 14, 2026
+
+[**View the public report companion**](docs/powerbi_report_companion.md) — historical portfolio, quality/governance reconciliation and chronological model evidence. The native Power BI report rendered successfully in a private workspace; the companion is an accessible aggregate-only summary, not a public Power BI embed.
 
 ## Verified results from the supplied source
 
@@ -75,9 +79,9 @@ Source: [Historical SBA loan CSV dataset](https://www.kaggle.com/datasets/mirbek
 
 ## Rebuilt SQL warehouse and Power BI reporting
 
-On December 14, 2026 the original source was loaded into a separate PostgreSQL 18 database `credit_risk_db_revised`. Verified: **899,164** staged rows, **897,167** resolved loans (739,609 `P I F` and 157,558 `CHGOFF`), 1,997 status exclusions, 7,210 bank dimension records, 25 sector codes, 1,513 unresolved bank foreign keys and zero unresolved sector keys. See [warehouse verification](docs/verification/2026-12-14-local-warehouse.md). For existing warehouses run the [approval-year/bank non-destructive backfill](sql/08_backfill_vintage_bank.sql) then the [integrity checks](sql/09_warehouse_checks.sql); **Post-migration checks were confirmed locally:** 897,149 approval years populated, seven bank keys recovered, 18 unknown approval years and 1,506 unmatched bank keys retained; all staging, fact, and outcome totals remained unchanged. See the post-migration section of the verification note. The author also successfully generated eight aggregate Power BI CSVs; all eight CSVs have passed file-level reconciliation. Native report creation remains pending.
+On December 14, 2026 the original source was loaded into a separate PostgreSQL 18 database `credit_risk_db_revised`. Verified: **899,164** staged rows, **897,167** resolved loans (739,609 `P I F` and 157,558 `CHGOFF`), 1,997 status exclusions, 7,210 bank dimension records, 25 sector codes, 1,513 unresolved bank foreign keys and zero unresolved sector keys. See [warehouse verification](docs/verification/2026-12-14-local-warehouse.md). For existing warehouses run the [approval-year/bank non-destructive backfill](sql/08_backfill_vintage_bank.sql) then the [integrity checks](sql/09_warehouse_checks.sql); **Post-migration checks were confirmed locally:** 897,149 approval years populated, seven bank keys recovered, 18 unknown approval years and 1,506 unmatched bank keys retained; all staging, fact, and outcome totals remained unchanged. See the post-migration section of the verification note. The author also successfully generated eight aggregate Power BI CSVs; all eight CSVs have passed file-level reconciliation. The native three-page Power BI report was subsequently published and all headline metrics were visually checked against the warehouse and model evidence.
 
-A separate, aggregate-only [Power BI authoring guide](docs/POWER_BI_REPORT.md) and [reproducible PostgreSQL export script](scripts/export_powerbi_warehouse.py) are available. A report preview and Excel import pack have been generated, but **no native PBIX or published Power BI report is verified yet**. Streamlit remains an optional local demonstration. The obsolete random-split notebook, unsupported deep dive and legacy static screenshots are archived/removed from active paths; never cite their old 0.8193 AUC or 442,466 exclusion count as current results.
+A separate, aggregate-only [Power BI authoring guide](docs/POWER_BI_REPORT.md) and [reproducible PostgreSQL export script](scripts/export_powerbi_warehouse.py) are available. A self-contained native Power BI project uses nine independent aggregate DAX calculated tables (146 rows) and 38 measures. The recovery version has been visually verified in Power BI Service. The [public report companion](docs/powerbi_report_companion.md) presents the verified results without requiring a school account. The native project and PBIX backup have not yet been committed; a separate visual-polish candidate still requires native runtime verification. Streamlit remains an optional local demonstration. The obsolete random-split notebook, unsupported deep dive and legacy static screenshots are archived/removed from active paths; never cite their old 0.8193 AUC or 442,466 exclusion count as current results.
 
 ## Further reading
 
