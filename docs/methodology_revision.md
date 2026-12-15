@@ -31,7 +31,7 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 python src/gatekeeper.py
 python src/evaluate_credit_temporal.py
 ```
-Run from the repository root after installing requirements and obtaining the public raw source. The original notebook is retained as a historical exploratory artifact; its randomized ROC-AUC 0.8193 is not the revised temporal result.
+Run from the repository root after installing requirements and obtaining the public raw source. The original notebook is now in [archive/legacy-exploration](../archive/legacy-exploration/credit_scoring_train.ipynb) with its old execution outputs cleared and an explicit superseded warning; its randomized ROC-AUC 0.8193 is **not** the revised temporal result.
 
 ## SQL sector mapping
 `sql/02_naics_mapping.sql` maps additional prefixes 32/33, 45 and 49 to their grouped sector descriptions, plus an explicit `00` Unknown category. This avoids dropping those rows solely because of a sector-dimension mismatch. The isolated PostgreSQL warehouse **was rebuilt locally on December 14, 2026** from revised accepted rows. Its 899,164 staged records and 897,167 resolved-status fact records reconcile (1,997 excluded statuses). The original fact load omitted approval-year fields; new SQL migration `08_backfill_vintage_bank.sql` needs to be run and verified locally before using SQL-based vintage charts. Historical screenshots remain invalid. The BI-ready aggregate package is not the same as a published native Power BI report.
