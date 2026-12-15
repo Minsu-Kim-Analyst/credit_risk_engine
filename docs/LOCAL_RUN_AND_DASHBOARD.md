@@ -1,6 +1,6 @@
 # Local verification and optional PostgreSQL dashboard — Credit Portfolio
 
-**Status:** The source-only quality audit and chronological retrospective model evaluation were run against the uploaded public `SBAnational.csv`. A refreshed local PostgreSQL warehouse and Streamlit display **have not been verified against that source here**. This guide completes those steps on your own computer.
+**Status (December 14, 2026):** Source audit and chronological retrospective model were reproduced from `SBAnational.csv`; the **PostgreSQL 18 warehouse was loaded successfully** in isolated database `credit_risk_db_revised`, with staged 899,164 and resolved 897,167 fact rows. The Streamlit app has not yet been visually checked; native Power BI publication remains pending. See [warehouse evidence](verification/2026-12-14-local-warehouse.md).
 
 ## A. Source-only reproduction (recommended first)
 
@@ -24,9 +24,9 @@ The current rules intentionally preserve rows with unfamiliar revolving-credit c
 ## B. Optional PostgreSQL rebuild on macOS
 
 ```bash
-brew install postgresql@16
-brew services start postgresql@16
-export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"  # Intel Homebrew: /usr/local
+brew install postgresql@18
+brew services start postgresql@18
+export PATH="/opt/homebrew/opt/postgresql@18/bin:$PATH"  # Intel Homebrew: /usr/local
 psql --version
 ```
 
@@ -34,7 +34,7 @@ Use `psql -d postgres` to create an analysis role and new database:
 
 ```sql
 CREATE ROLE credit_app LOGIN PASSWORD 'CHOOSE_A_LOCAL_PASSWORD';
-CREATE DATABASE credit_risk_db OWNER credit_app;
+CREATE DATABASE credit_risk_db_revised OWNER credit_app;
 ```
 
 Create a Git-ignored `.env` file in the **project root**:
@@ -44,23 +44,23 @@ DB_USER=credit_app
 DB_PASSWORD='CHOOSE_A_LOCAL_PASSWORD'
 DB_HOST=localhost
 DB_PORT=5432
-DB_NAME=credit_risk_db
+DB_NAME=credit_risk_db_revised
 ```
 
 In a **new, empty** database, load the schema and sector mapping:
 
 ```bash
-psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 -f sql/01_ddl_schema.sql
-psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 -f sql/02_naics_mapping.sql
-psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 -f sql/03_staging_and_mapping.sql
+psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 -f sql/01_ddl_schema.sql
+psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 -f sql/02_naics_mapping.sql
+psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 -f sql/03_staging_and_mapping.sql
 ```
 
 The clean CSV has one appended `macro_sector_code` column and a column order matching the staged structure. Use `\copy` with the absolute CSV filename shown by `pwd`, for example:
 
 ```bash
-psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 \
+psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 \
   -c "\copy staging_credit_data FROM '$(pwd)/data/clean_credit_portfolio.csv' WITH (FORMAT csv, HEADER true)"
-psql -h localhost -U credit_app -d credit_risk_db -v ON_ERROR_STOP=1 -f sql/04_populate_schema.sql
+psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 -f sql/04_populate_schema.sql
 ```
 
 If type conversion fails, inspect the offending source representation rather than dropping rows without documentation. The fact table intentionally includes only resolved loan statuses, which is **not** the same denominator as the raw 899,164 source records.
@@ -68,12 +68,23 @@ If type conversion fails, inspect the offending source representation rather tha
 Check basic counts (they will not equal full source rows):
 
 ```bash
-psql -h localhost -U credit_app -d credit_risk_db -c 'SELECT COUNT(*) FROM staging_credit_data;'
-psql -h localhost -U credit_app -d credit_risk_db -c 'SELECT COUNT(*) FROM fact_credit_portfolio;'
-psql -h localhost -U credit_app -d credit_risk_db -c 'SELECT COUNT(*) FROM dim_sectors;'
+psql -h localhost -U credit_app -d credit_risk_db_revised -c 'SELECT COUNT(*) FROM staging_credit_data;'
+psql -h localhost -U credit_app -d credit_risk_db_revised -c 'SELECT COUNT(*) FROM fact_credit_portfolio;'
+psql -h localhost -U credit_app -d credit_risk_db_revised -c 'SELECT COUNT(*) FROM dim_sectors;'
 ```
 
-## C. Streamlit
+## C. Update an already loaded warehouse without deleting it
+
+The original `sql/04_populate_schema.sql` did not populate `approval_fy` or match null bank states; the new script handles both on a **fresh** load. For the already-loaded `credit_risk_db_revised`, run this non-destructive migration after confirming the correct database:
+
+```bash
+psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 -f sql/08_backfill_vintage_bank.sql
+psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 -f sql/09_warehouse_checks.sql
+```
+
+Do **not** rerun `sql/03_staging_and_mapping.sql` on the already loaded database; it drops the staging table. The migration only updates previously omitted attributes and does not replace the original source or fact records. Review actual changed/null counts before claiming completed vintage coverage. Afterwards, generate privacy-safe Power BI exports with `python scripts/export_powerbi_warehouse.py`.
+
+## D. Streamlit
 
 From the repo root, with environment active:
 
@@ -83,7 +94,7 @@ streamlit run dashboards/portfolio_risk.py
 
 The **Overview**, **Data-quality review** and **Temporal model** tabs use aggregate, source-verified JSON from `docs/verification/` and work **without** a database. The optional **Warehouse** tab needs PostgreSQL and contains **descriptive** historic resolved-loan rates; they are not current default forecasts or causal evidence. The old images `assets/scorecard.png` and `assets/risk_map.png` correspond to superseded rules and are *legacy screenshots*. The GitHub case-study graphic should be used for public portfolio presentation unless you regenerate and validate the live dashboard.
 
-## D. Notes on reproducibility
+## E. Notes on reproducibility
 
 - SQL definitions are in `sql/`; the original source CSV and local credentials are excluded from Git.
 - The refined temporal logistic model is reproducible directly from the raw source without any database.
