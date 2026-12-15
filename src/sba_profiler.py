@@ -1,27 +1,38 @@
+"""Conservative, read-only SBA source profiler. No row-level data are printed.
+
+Usage: python src/sba_profiler.py --input data/raw/SBAnational.csv
+"""
+from __future__ import annotations
+import argparse
+from pathlib import Path
 import pandas as pd
 
-# 1. Load the raw dataset
-file_path = '../data/raw/SBAnational.csv'
-print(f"Loading raw federal ledger data from {file_path}...\n")
-df = pd.read_csv(file_path, low_memory=False)
+ROOT = Path(__file__).resolve().parents[1]
 
-# 2. High-Level Structural Overview
-print("--- Data Lineage: Structural Overview ---")
-print(f"Total Raw Records: {df.shape[0]:,}")
-print(f"Total Attributes (Columns): {df.shape[1]}")
 
-# 3. Quantifying Missing Data (Null Concentrations)
-print("\n--- Null Value Concentrations (Top 5 columns missing data) ---")
-missing_data = df.isnull().sum()
-print(missing_data[missing_data > 0].sort_values(ascending=False).head(5))
+def profile(path: Path) -> dict:
+    df = pd.read_csv(path, low_memory=False)
+    rev = df["RevLineCr"].astype("string").str.strip().str.upper()
+    return {
+        "source_rows": int(len(df)),
+        "source_columns": int(len(df.columns)),
+        "columns_with_missing_values": {
+            str(k): int(v) for k, v in df.isna().sum().items() if v > 0
+        },
+        "revolving_credit_values": {
+            str(k): int(v) for k, v in rev.fillna("MISSING").value_counts().items()
+        },
+        "note": "Unrecognized codes require interpretation; they are not automatically corrupt.",
+    }
 
-# 4. Profiling the Revolving Line of Credit column (The Messy Flag)
-print("\n--- Data Defect Profiling: Revolving Credit Flag (RevLineCr) ---")
-print("Expected enterprise values: 'Y' (Yes) or 'N' (No)")
-print("Actual garbage values found in the raw system:")
-print(df['RevLineCr'].value_counts(dropna=False).head(10))
 
-# 5. Profiling the Financial Columns for Data Types
-print("\n--- Financial Attribute Types ---")
-print("Notice how these are 'object' (strings), not floats, meaning we can't do math on them yet:")
-print(df[['DisbursementGross', 'SBA_Appv']].dtypes)
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", type=Path, default=ROOT / "data/raw/SBAnational.csv")
+    args = parser.parse_args()
+    import json
+    print(json.dumps(profile(args.input), indent=2))
+
+
+if __name__ == "__main__":
+    main()

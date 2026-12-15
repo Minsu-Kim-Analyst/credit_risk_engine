@@ -1,5 +1,6 @@
 # Environments and Secrets
 venv/
+.venv/
 .env
 
 # Data (Keep raw and quarantine data local)

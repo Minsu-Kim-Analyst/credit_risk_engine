@@ -1,3 +1,5 @@
+> **SUPERSEDED — historical exploration only, not current results.** This report assumed that 442,466 records were corrupted, used a random split with post-approval data and claimed 0.8193 ROC-AUC and avoided financial losses. These claims are not supported by the 2026 revision. Refer to [current case study](../../docs/case_study.md) and [verified model](../../docs/verification/credit_temporal_validation.json). Do not quote or act on its loan-policy recommendations.
+
 > **Historical / superseded analysis:** The figures in this appendix use an older overly aggressive quarantine policy and a randomized model split. Its 442,466-row exclusion claim and 0.8193 ROC-AUC are legacy exploration, not results of the revised review. See [methodology_revision.md](methodology_revision.md).
 
 # 📊 Deep Dive: Macroeconomic Risk & Model Evaluation
