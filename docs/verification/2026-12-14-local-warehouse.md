@@ -19,7 +19,7 @@ The author ran the revised public SBA source through the gateway, chronological 
 
 The exact 1,997 staging/fact difference was reconciled by a count of missing/non-`P I F`/`CHGOFF` statuses. **Null bank foreign keys are quality exceptions**, not 1,513 automatically invalid loans. Missing bank state is a likely join issue because the original join used regular SQL equality; a revised null-safe join and conservative bank backfill are included in `sql/04_populate_schema.sql` and `sql/08_backfill_vintage_bank.sql`.
 
-**Important time boundary:** The original local load did not populate `fact_credit_portfolio.approval_fy`. The new migration is source-controlled but has **not yet been reported as executed on the local warehouse**. Verify new count of null approval-year and bank keys using `sql/09_warehouse_checks.sql` before claiming backfill results or SQL vintage visualizations.
+**Pre-migration boundary:** The original local load did not populate `fact_credit_portfolio.approval_fy`. The author subsequently applied the source-controlled migration and ran the warehouse checks; the confirmed results appear below.
 
 The separate source-only historical model run reproduced 714,187 training and 130,210 test loans, ROC-AUC **0.757067**, average precision **0.598210**, recall at 0.5 **0.823857** and test prevalence **0.390746**. These are resolved-loan retrospective metrics, **not** probabilities calibrated for new underwriting.
 
@@ -36,6 +36,33 @@ An independent, read-only inspection of the same archived public `SBAnational.cs
 - **18** with the nonnumeric `ApprovalFY` value `1976A`; these should remain an explicit unknown/needs-review approval year, not automatically converted to `1976`.
 - **0** duplicate loan identifiers within the resolved-status subset in that archive.
 
-These values independently explain the **1,513** pre-migration unmatched bank keys reported by the local SQL check. A null-safe match may recover the 7 rows with a known bank name and missing bank state, while the 1,506 rows with no bank identity should remain unmatched. **Expected counts are not confirmed post-migration results.** Re-run `sql/09_warehouse_checks.sql` after the migration and compare.
+These values independently explain the **1,513** pre-migration unmatched bank keys reported by the local SQL check. A null-safe match may recover the 7 rows with a known bank name and missing bank state, while the 1,506 rows with no bank identity should remain unmatched. These source-derived expectations were subsequently confirmed by the local migration and warehouse checks below.
 
 The source-only model's numeric approval-year conversion already excludes the `1976A` cases from its year-based training/test cohorts. SQL uses the same conservative nonnumeric-year policy rather than inventing corrected years.
+
+## Confirmed post-migration warehouse checks — December 14, 2026
+
+The author fast-forwarded the local repository to `e6b4e32`, ran `sql/08_backfill_vintage_bank.sql` against `credit_risk_db_revised`, and supplied Terminal output showing `UPDATE 897149`, `UPDATE 7`, and `COMMIT`. The following read-only checks from `sql/09_warehouse_checks.sql` reconcile with the source audit:
+
+| Metric | Before | After |
+|---|---:|---:|
+| Staging records | 899,164 | 899,164 |
+| Resolved fact records | 897,167 | 897,167 |
+| Excluded statuses | 1,997 | 1,997 |
+| Paid in full | 739,609 | 739,609 |
+| Charged off | 157,558 | 157,558 |
+| Missing approval year | 897,167 (original load omitted field) | 18 |
+| Unmatched bank keys | 1,513 | 1,506 |
+| Unmatched sector keys | 0 | 0 |
+| Bank dimension | 7,210 | 7,210 |
+| Sector dimension | 25 | 25 |
+
+| Approval-year cohort | Resolved loans | Charged off |
+|---|---:|---:|
+| 1989–2006 | 714,187 | 96,032 |
+| 2007–2009 | 130,210 | 50,879 |
+| Other historical years | 52,752 | 10,631 |
+| Unknown | 18 | 16 |
+| Total | 897,167 | 157,558 |
+
+The 18 unknown approval years match the independently identified malformed `1976A` source values; the 1,506 unmatched banks match missing bank identity. No imputation or record deletion was required. The historical charge-off shares differ substantially by cohort; this is descriptive of resolved outcomes, not a causal or prospective risk estimate. These are author-provided local SQL outputs, not an independent database connection. The displayed sector query was paginated and the final source-exception query was not fully captured; the independent source audit remains the evidence for the detailed exception breakdown. Power BI CSV export execution and native report publication have not yet been confirmed.
