@@ -1,6 +1,6 @@
 # Local verification and optional PostgreSQL dashboard — Credit Portfolio
 
-**Status (December 14, 2026):** Source audit and chronological retrospective model were reproduced from `SBAnational.csv`; the **PostgreSQL 18 warehouse was loaded successfully** in isolated database `credit_risk_db_revised`, with staged 899,164 and resolved 897,167 fact rows. The Streamlit app has not yet been visually checked; native Power BI publication remains pending. See [warehouse evidence](verification/2026-12-14-local-warehouse.md).
+**Status (December 14, 2026):** Source audit and chronological retrospective model were reproduced from `SBAnational.csv`; the **PostgreSQL 18 warehouse was loaded successfully** in isolated database `credit_risk_db_revised`, with staged 899,164 and resolved 897,167 fact rows. The backfill subsequently committed 897,149 approval-year updates and seven bank-key updates; 18 unknown years and 1,506 unmatched bank keys remain. All row and status counts reconcile. The Streamlit app has not yet been visually checked; SQL-derived BI export execution and native Power BI publication remain pending. See [warehouse evidence](verification/2026-12-14-local-warehouse.md).
 
 ## A. Source-only reproduction (recommended first)
 
@@ -82,7 +82,7 @@ psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 -f 
 psql -h localhost -U credit_app -d credit_risk_db_revised -v ON_ERROR_STOP=1 -f sql/09_warehouse_checks.sql
 ```
 
-Do **not** rerun `sql/03_staging_and_mapping.sql` on the already loaded database; it drops the staging table. The migration only updates previously omitted attributes and does not replace the original source or fact records. Review actual changed/null counts before claiming completed vintage coverage. Afterwards, generate privacy-safe Power BI exports with `python scripts/export_powerbi_warehouse.py`.
+Do **not** rerun `sql/03_staging_and_mapping.sql` on the already loaded database; it drops the staging table. The migration only updates previously omitted attributes and does not replace the original source or fact records. For the author's revised local database these steps have already succeeded; see the verification note for confirmed counts. Run the migration only on a warehouse needing the backfill. Afterwards, generate privacy-safe Power BI exports with `python scripts/export_powerbi_warehouse.py`.
 
 ## D. Streamlit
 
