@@ -73,6 +73,12 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 
 Source: [Historical SBA loan CSV dataset](https://www.kaggle.com/datasets/mirbektoktogaraev/should-this-loan-be-approved-or-denied). **Never commit the original loan-level data or `.env` credentials.** Open the Streamlit dashboard using `streamlit run dashboards/portfolio_risk.py` to view the committed *aggregate* audit and model-validation reports without a database; its optional sector view requires [rebuilding PostgreSQL locally](docs/LOCAL_RUN_AND_DASHBOARD.md). A PNG copy of the case-study image is generated at [`assets/credit_preview.png`](assets/credit_preview.png). The old screenshots in `assets/scorecard.png` and `assets/risk_map.png` are **historical and out of date**; the featured image above is a verified case-study graphic, not a screenshot of the current database.
 
+## Rebuilt SQL warehouse and Power BI reporting
+
+On December 14, 2026 the original source was loaded into a separate PostgreSQL 18 database `credit_risk_db_revised`. Verified: **899,164** staged rows, **897,167** resolved loans (739,609 `P I F` and 157,558 `CHGOFF`), 1,997 status exclusions, 7,210 bank dimension records, 25 sector codes, 1,513 unresolved bank foreign keys and zero unresolved sector keys. See [warehouse verification](docs/verification/2026-12-14-local-warehouse.md). For existing warehouses run the [approval-year/bank non-destructive backfill](sql/08_backfill_vintage_bank.sql) then the [integrity checks](sql/09_warehouse_checks.sql); **post-migration counts have not yet been locally confirmed.**
+
+A separate, aggregate-only [Power BI authoring guide](docs/POWER_BI_REPORT.md) and [reproducible PostgreSQL export script](scripts/export_powerbi_warehouse.py) are available. A report preview and Excel import pack have been generated, but **no native PBIX or published Power BI report is verified yet**. Streamlit remains an optional local demonstration. The obsolete random-split notebook, unsupported deep dive and legacy static screenshots are archived/removed from active paths; never cite their old 0.8193 AUC or 442,466 exclusion count as current results.
+
 ## Further reading
 
 - [Full case study and limitations](docs/case_study.md)
