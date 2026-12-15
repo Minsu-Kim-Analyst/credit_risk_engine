@@ -47,8 +47,12 @@ Flags may overlap. See `src/data_quality_rules.py` and `docs/methodology_revisio
 - **BI / SQL Analyst:** fact/dimension design, sector mappings and aggregated reporting.
 - **Software / QA Analyst:** documented Python modules, unit/integration tests, GitHub review and AI-assisted enhancement.
 
+## Verified local SQL warehouse and pending visualization
+
+The source and outcome counts above are recorded in [the local warehouse verification note](verification/2026-12-14-local-warehouse.md). A privacy-minimized Power BI Excel pack and interactive HTML mockup were prepared separately. **A native PBIX, published Power BI Service report and final screenshot are not yet verified.** [BI authoring guide](POWER_BI_REPORT.md) specifies the reporting tables and DAX definitions; the original Streamlit app remains optional for local reproducibility.
+
 ## Remaining limitations and next work
 
-The local PostgreSQL warehouse needs rebuilding from the **revised** source CSV before the dashboard can claim consistency with the new audit. There is no live model endpoint, no production inference monitoring, no verified financial gain and no calibrated real-time underwriting risk score. A stronger follow-up would test vintage and maturity sensitivity, probability calibration, and external validation, using only data that are legitimately available at the prediction time.
+The local PostgreSQL 18 warehouse was rebuilt in isolated database `credit_risk_db_revised` on December 14, 2026: **899,164** staged loans, **897,167** resolved-status fact rows, **7,210** bank rows, and **25** NAICS codes. The source-to-fact gap of **1,997** was reconciled to excluded/missing statuses; 1,513 fact rows had null bank foreign keys and zero had null sector foreign keys. The original SQL load did not populate `approval_fy`, so vintage analysis from that fact table requires the new [non-destructive backfill migration](../sql/08_backfill_vintage_bank.sql) and local validation before publication. These are verified author-provided SQL results, not an independently accessed live database. There is no live model endpoint, no production inference monitoring, no verified financial gain and no calibrated real-time underwriting risk score. A stronger follow-up would test vintage and maturity sensitivity, probability calibration, and external validation, using only data that are legitimately available at the prediction time.
 
 See [local dashboard setup](LOCAL_RUN_AND_DASHBOARD.md) and [aggregate validation report](verification/credit_temporal_validation.json).
