@@ -92,7 +92,7 @@ From the repo root, with environment active:
 streamlit run dashboards/portfolio_risk.py
 ```
 
-The **Overview**, **Data-quality review** and **Temporal model** tabs use aggregate, source-verified JSON from `docs/verification/` and work **without** a database. The optional **Warehouse** tab needs PostgreSQL and contains **descriptive** historic resolved-loan rates; they are not current default forecasts or causal evidence. The old images `assets/scorecard.png` and `assets/risk_map.png` correspond to superseded rules and are *legacy screenshots*. The GitHub case-study graphic should be used for public portfolio presentation unless you regenerate and validate the live dashboard.
+The **Overview**, **Data-quality review** and **Temporal model** tabs use aggregate, source-verified JSON from `docs/verification/` and work **without** a database. The optional **Warehouse** tab needs PostgreSQL and contains **descriptive** historic resolved-loan rates; they are not current default forecasts or causal evidence. Old `scorecard.png` / `risk_map.png` images were removed from the active tree because they corresponded to superseded rules. The GitHub case-study graphic should be used for public portfolio presentation unless you regenerate and validate the live dashboard.
 
 ## E. Notes on reproducibility
 
