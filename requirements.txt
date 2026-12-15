@@ -1,6 +1,9 @@
 # --- Automated Enterprise Requirements ---
 pandas==2.3.3
 numpy==1.26.4
+# Streamlit uses PyArrow; v26 requires NumPy 2 and fails at import on NumPy 1.26.
+# v20 supports Python 3.12 (including Apple Silicon) and NumPy 1.x.
+pyarrow==20.0.0
 scikit-learn==1.8.0
 streamlit==1.54.0
 plotly==6.5.0
